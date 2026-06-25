@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chico — Revisão 23/06</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Lexend', sans-serif;
+  background: #1a1a2e;
+  color: #eaeaea;
+  line-height: 1.9;
+  font-size: 17px;
+  padding: 20px;
+  max-width: 780px;
+  margin: 0 auto;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+}
+h1 { color: #00d4aa; font-size: 1.5rem; margin-bottom: 6px; font-weight: 700; }
+h2 { color: #00d4aa; font-size: 1.2rem; margin: 30px 0 12px; font-weight: 600; border-bottom: 2px solid #00d4aa33; padding-bottom: 6px; }
+h3 { color: #ffb347; font-size: 1.05rem; margin: 18px 0 10px; font-weight: 600; }
+.date { color: #a0a0a0; font-size: 0.85rem; margin-bottom: 16px; }
+.xp-container { background: #16213e; border-radius: 10px; padding: 14px; margin: 14px 0; border: 1px solid #2a2a4a; }
+.xp-bar-bg { background: #0f3460; border-radius: 6px; height: 24px; overflow: hidden; margin-top: 6px; }
+.xp-bar { background: linear-gradient(90deg, #00d4aa, #00b4d8); height: 100%; border-radius: 6px; transition: width 0.8s ease; width: 0%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #1a1a2e; }
+.xp-label { font-size: 0.8rem; color: #00d4aa; font-weight: 600; }
+
+.flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+@media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+.flashcard { perspective: 1000px; height: 180px; cursor: pointer; }
+.flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-front, .flashcard-back {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; font-size: 0.9rem;
+}
+.flashcard-front { background: #16213e; border: 1px solid #2a2a4a; color: #eaeaea; }
+.flashcard-back { background: #0a3d2a; border: 2px solid #00d4aa; color: #00d4aa; transform: rotateY(180deg); font-weight: 500; }
+.flashcard-hint { font-size: 0.65rem; color: #555; position: absolute; bottom: 8px; }
+
+.question-box { background: #16213e; border-radius: 10px; padding: 18px; margin: 14px 0; border-left: 4px solid #ffb347; }
+.question-box p { margin-bottom: 12px; }
+.question-type { font-size: 0.7rem; color: #ffb347; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.options { list-style: none; padding: 0; }
+.options li { padding: 12px 14px; margin: 6px 0; background: #0f3460; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; font-size: 0.95rem; }
+.options li:hover { border-color: #00d4aa44; }
+.options li.correct { border-color: #00d4aa; background: #0a3d2a; }
+.options li.wrong { border-color: #ff6b6b; background: #3d0a0a; }
+.feedback { margin-top: 10px; padding: 10px; border-radius: 6px; display: none; font-size: 0.85rem; }
+.feedback.show { display: block; }
+.feedback.correct { background: #0a3d2a; border: 1px solid #00d4aa; color: #00d4aa; }
+.feedback.wrong { background: #3d0a0a; border: 1px solid #ff6b6b; color: #ff6b6b; }
+
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding: 12px 14px; margin: 7px 0; background: #16213e; border-radius: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; border: 1px solid #2a2a4a; }
+.checklist li.done { opacity: 0.4; text-decoration: line-through; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #00d4aa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.checklist li.done .check-circle { background: #00d4aa; }
+.checklist li.done .check-circle::after { content: '✓'; color: #1a1a2e; font-weight: bold; font-size: 13px; }
+.time-tag { font-size: 0.7rem; color: #a0a0a0; margin-left: auto; white-space: nowrap; }
+
+.gabarito { background: #16213e; border-radius: 10px; padding: 18px; margin: 14px 0; border: 1px solid #2a2a4a; }
+.gabarito h3 { color: #00d4aa; margin-top: 0; }
+.gabarito p { margin-bottom: 10px; font-size: 0.9rem; }
+.gabarito-toggle { background: #00d4aa; color: #1a1a2e; border: none; padding: 12px 22px; border-radius: 6px; font-family: 'Lexend', sans-serif; font-weight: 700; cursor: pointer; font-size: 0.9rem; margin: 16px 0; }
+.gabarito-section { display: none; }
+.gabarito-section.visible { display: block; }
+
+.mission-badge { display: inline-block; background: linear-gradient(135deg, #ffb347, #ff6b6b); color: #1a1a2e; padding: 5px 14px; border-radius: 16px; font-size: 0.75rem; font-weight: 700; margin: 3px 3px 3px 0; }
+.concept-box { background: #16213e; border-radius: 10px; padding: 16px; margin: 12px 0; border: 1px solid #2a2a4a; }
+.formula { font-size: 1.1rem; color: #00d4aa; font-weight: 600; text-align: center; padding: 12px; background: #0a3d2a; border-radius: 8px; margin: 10px 0; border: 1px solid #00d4aa33; }
+.stop-warning { background: #3d0a0a; border: 1px solid #ff6b6b; border-radius: 8px; padding: 12px; margin: 16px 0; color: #ff6b6b; font-weight: 600; text-align: center; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<h1>Revisao Noturna — 23/06</h1>
+<p class="date">Segunda-feira | Funcao Quadratica + Circunferencias</p>
+
+<div class="xp-container">
+  <span class="xp-label">XP: <span id="xp-count">0</span> / 100</span>
+  <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar">0%</div></div>
+</div>
+
+<div>
+  <span class="mission-badge">Missao: Parabola</span>
+  <span class="mission-badge">Missao: Circunferencia</span>
+</div>
+
+<!-- CONCEITOS -->
+<h2>Conceitos-Chave</h2>
+
+<div class="concept-box">
+  <h3>Funcao Quadratica (2o grau)</h3>
+  <p><strong>Forma geral:</strong></p>
+  <div class="formula">f(x) = ax² + bx + c</div>
+  <p><strong>O que cada letra faz:</strong></p>
+  <p>— <strong>a</strong> = abre pra cima (a > 0) ou pra baixo (a < 0). Quanto maior |a|, mais "fechada" a parabola.</p>
+  <p>— <strong>c</strong> = onde a parabola cruza o eixo y (ponto (0, c)).</p>
+  <p>— <strong>Delta</strong> = b² - 4ac. Diz quantas raizes reais existem.</p>
+  <div class="formula">Delta > 0 → 2 raizes | Delta = 0 → 1 raiz | Delta < 0 → 0 raizes</div>
+  <p><strong>Vertice (ponto mais alto ou mais baixo):</strong></p>
+  <div class="formula">x_v = -b / 2a &nbsp;&nbsp;|&nbsp;&nbsp; y_v = -Delta / 4a</div>
+  <p><strong>Analogia surf:</strong> a parabola e como a trajetoria de um aereo no surf. O vertice e o ponto mais alto do salto. Se a > 0, o surfista sai da agua e volta (concavidade pra cima invertida na pratica). Se a < 0, e o pico do aereo.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Circunferencia</h3>
+  <p><strong>Definicao:</strong> conjunto de todos os pontos que estao a mesma distancia (raio) de um ponto central.</p>
+  <p><strong>Equacao reduzida:</strong></p>
+  <div class="formula">(x - a)² + (y - b)² = r²</div>
+  <p>— Centro: C(a, b). Raio: r.</p>
+  <p><strong>Equacao geral (expandida):</strong></p>
+  <div class="formula">x² + y² + Dx + Ey + F = 0</div>
+  <p>— Para encontrar centro e raio: completar quadrados.</p>
+  <p>— Centro: (-D/2, -E/2). Raio: r = raiz de (D²/4 + E²/4 - F).</p>
+  <p><strong>Analogia surf:</strong> a circunferencia e como a area de alcance de um surfista preso ao leash. O centro e a prancha, o raio e o comprimento do leash. Qualquer ponto na circunferencia esta exatamente a essa distancia.</p>
+</div>
+
+<!-- FLASHCARDS -->
+<h2>Flashcards</h2>
+<p style="font-size:0.75rem; color:#a0a0a0;">Toque para virar.</p>
+
+<div class="flashcard-grid">
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front"><p>Na funcao f(x) = ax² + bx + c, o que o sinal de "a" determina?</p><span class="flashcard-hint">toque</span></div>
+      <div class="flashcard-back"><p>A concavidade. Se a > 0, parabola abre pra cima (vertice e ponto minimo). Se a < 0, abre pra baixo (vertice e ponto maximo).</p></div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front"><p>Como calcular o vertice de uma parabola?</p><span class="flashcard-hint">toque</span></div>
+      <div class="flashcard-back"><p>x_v = -b/(2a) e y_v = -Delta/(4a). O vertice e o ponto mais alto (a<0) ou mais baixo (a>0) da curva.</p></div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front"><p>Qual a equacao reduzida da circunferencia?</p><span class="flashcard-hint">toque</span></div>
+      <div class="flashcard-back"><p>(x - a)² + (y - b)² = r². Centro em (a, b) e raio r.</p></div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front"><p>Se Delta < 0, quantas raizes reais a funcao quadratica tem?</p><span class="flashcard-hint">toque</span></div>
+      <div class="flashcard-back"><p>Zero raizes reais. A parabola nao toca o eixo x. Graficamente: flutua acima (a>0) ou abaixo (a<0) do eixo.</p></div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front"><p>Como achar centro e raio a partir da equacao geral x² + y² + Dx + Ey + F = 0?</p><span class="flashcard-hint">toque</span></div>
+      <div class="flashcard-back"><p>Centro: (-D/2, -E/2). Raio: raiz de (D²/4 + E²/4 - F). Metodo: completar quadrados em x e em y.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTOES -->
+<h2>Questoes</h2>
+
+<div class="question-box">
+  <span class="question-type">Estilo ENEM</span>
+  <p><strong>Questao 1.</strong> Um jogador de futebol chuta a bola e sua trajetoria pode ser descrita pela funcao h(x) = -0,05x² + x + 1, onde h e a altura (em metros) e x e a distancia horizontal (em metros). A altura maxima atingida pela bola e:</p>
+  <ul class="options" id="q1-options">
+    <li onclick="selectOption(this, 'q1', false)">a) 4 metros</li>
+    <li onclick="selectOption(this, 'q1', false)">b) 5 metros</li>
+    <li onclick="selectOption(this, 'q1', true)">c) 6 metros</li>
+    <li onclick="selectOption(this, 'q1', false)">d) 8 metros</li>
+    <li onclick="selectOption(this, 'q1', false)">e) 10 metros</li>
+  </ul>
+  <div class="feedback" id="q1-feedback-correct">Correto. +20 XP</div>
+  <div class="feedback" id="q1-feedback-wrong">Use y_v = -Delta/(4a). Gabarito no final.</div>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Estilo Exame Portugues</span>
+  <p><strong>Questao 2.</strong> Determine a equacao da circunferencia de centro C(2, -3) e raio 5. Em seguida, verifique se o ponto P(5, 1) pertence a essa circunferencia.</p>
+  <p style="font-size:0.8rem; color:#a0a0a0;">Resolucao no caderno. Gabarito no final.</p>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Discursiva</span>
+  <p><strong>Questao 3.</strong> Uma empresa de skate quer construir uma rampa parabolica. A rampa deve ter 6 metros de comprimento na base e atingir 2 metros de altura no ponto mais alto (centro). Determine a funcao quadratica que modela o perfil da rampa, considerando que a origem do sistema de coordenadas esta no inicio da rampa (ponto mais baixo esquerdo).</p>
+  <p style="font-size:0.8rem; color:#a0a0a0;">Resolucao no caderno. Gabarito no final.</p>
+</div>
+
+<!-- CHECKLIST -->
+<h2>Checklist — 18:30 as 20:00</h2>
+<p style="font-size:0.8rem; color:#a0a0a0; margin-bottom:10px;">Blocos de 20 min. Hard stop as 20:00.</p>
+
+<ul class="checklist" id="checklist">
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 1 — Funcao Quadratica:</strong> Escrever formula do vertice + resolver 2 exercicios do livro (exemplos da aula)</span>
+    <span class="time-tag">18:30–18:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 2 — Circunferencia:</strong> Resolver pagina 114/122 + praticar completar quadrados</span>
+    <span class="time-tag">18:50–19:10</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 3 — Questoes:</strong> Resolver as 3 questoes acima</span>
+    <span class="time-tag">19:10–19:30</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 4 — Flashcards + Gabarito:</strong> Virar cards + conferir respostas</span>
+    <span class="time-tag">19:30–19:50</span>
+  </li>
+</ul>
+
+<div class="stop-warning">STOP as 20:00 — Descanso. Desligar telas.</div>
+
+<!-- GABARITO -->
+<h2>Gabarito Comentado</h2>
+<button class="gabarito-toggle" onclick="toggleGabarito()">Mostrar Gabarito</button>
+
+<div class="gabarito-section" id="gabarito">
+  <div class="gabarito">
+    <h3>Questao 1 — ENEM</h3>
+    <p><strong>Resposta: C) 6 metros</strong></p>
+    <p>h(x) = -0,05x² + x + 1. Aqui a = -0,05, b = 1, c = 1.</p>
+    <p>Delta = b² - 4ac = 1 - 4(-0,05)(1) = 1 + 0,2 = 1,2</p>
+    <p>y_v = -Delta/(4a) = -1,2 / (4 × -0,05) = -1,2 / (-0,2) = 6</p>
+    <p>A bola atinge 6 metros de altura maxima.</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questao 2 — Exame Portugues</h3>
+    <p><strong>Equacao:</strong> (x - 2)² + (y + 3)² = 25</p>
+    <p><strong>Verificacao do ponto P(5, 1):</strong></p>
+    <p>(5 - 2)² + (1 + 3)² = 9 + 16 = 25 = r²</p>
+    <p>Como o resultado e igual a r², o ponto P pertence a circunferencia.</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questao 3 — Discursiva</h3>
+    <p><strong>Modelagem:</strong></p>
+    <p>A rampa tem base de 6m e altura maxima de 2m no centro (x = 3).</p>
+    <p>O vertice da parabola e V(3, 2) — ponto mais alto.</p>
+    <p>A parabola passa por (0, 0) e (6, 0) — base da rampa.</p>
+    <p>Forma fatorada: f(x) = a(x - 0)(x - 6) = a.x(x - 6)</p>
+    <p>Usando o vertice: f(3) = 2 → a.3.(3 - 6) = a.3.(-3) = -9a = 2</p>
+    <p>a = -2/9</p>
+    <p><strong>Funcao:</strong> f(x) = (-2/9).x.(x - 6) = (-2/9)x² + (12/9)x = (-2/9)x² + (4/3)x</p>
+    <p>Verificacao: f(0) = 0, f(3) = (-2/9)(9) + (4/3)(3) = -2 + 4 = 2, f(6) = (-2/9)(36) + (4/3)(6) = -8 + 8 = 0. Correto.</p>
+  </div>
+</div>
+
+<script>
+let xp = 0;
+function addXP(amount) {
+  xp = Math.min(xp + amount, 100);
+  document.getElementById('xp-count').textContent = xp;
+  const bar = document.getElementById('xp-bar');
+  bar.style.width = xp + '%';
+  bar.textContent = xp + '%';
+}
+function flipCard(card) {
+  card.classList.toggle('flipped');
+  if (card.classList.contains('flipped') && !card.dataset.scored) { addXP(5); card.dataset.scored = 'true'; }
+}
+function selectOption(li, qId, isCorrect) {
+  const parent = li.parentElement;
+  if (parent.dataset.answered) return;
+  parent.dataset.answered = 'true';
+  li.classList.add(isCorrect ? 'correct' : 'wrong');
+  if (isCorrect) { document.getElementById(qId+'-feedback-correct').classList.add('show','correct'); addXP(20); }
+  else { parent.querySelectorAll('li').forEach(o=>{if(o.getAttribute('onclick').includes('true'))o.classList.add('correct');}); document.getElementById(qId+'-feedback-wrong').classList.add('show','wrong'); addXP(5); }
+}
+function toggleCheck(li) { li.classList.toggle('done'); if(li.classList.contains('done')&&!li.dataset.scored){addXP(10);li.dataset.scored='true';} }
+function toggleGabarito() { const g=document.getElementById('gabarito'); g.classList.toggle('visible'); document.querySelector('.gabarito-toggle').textContent=g.classList.contains('visible')?'Ocultar Gabarito':'Mostrar Gabarito'; }
+</script>
+</body>
+</html>

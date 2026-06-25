@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chico — Revisão 18/06</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Lexend', sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  line-height: 1.9;
+  font-size: 17px;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+h1 { color: #00d4aa; font-size: 1.6rem; margin-bottom: 8px; font-weight: 600; }
+h2 { color: #00d4aa; font-size: 1.3rem; margin: 30px 0 12px; font-weight: 500; border-bottom: 2px solid #00d4aa33; padding-bottom: 6px; }
+h3 { color: #ffd700; font-size: 1.1rem; margin: 20px 0 8px; font-weight: 500; }
+.date { color: #888; font-size: 0.9rem; margin-bottom: 20px; }
+.xp-container { background: #16213e; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.xp-bar-bg { background: #0f3460; border-radius: 8px; height: 24px; overflow: hidden; margin-top: 8px; }
+.xp-bar { background: linear-gradient(90deg, #00d4aa, #00ff88); height: 100%; border-radius: 8px; transition: width 0.8s ease; width: 0%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #1a1a2e; }
+.xp-label { font-size: 0.85rem; color: #00d4aa; font-weight: 500; }
+
+/* Flashcards */
+.flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+@media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+.flashcard { perspective: 1000px; height: 180px; cursor: pointer; }
+.flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-front, .flashcard-back {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; font-size: 0.9rem;
+}
+.flashcard-front { background: #16213e; border: 2px solid #00d4aa44; color: #e0e0e0; }
+.flashcard-back { background: #0f3460; border: 2px solid #00d4aa; color: #00ff88; transform: rotateY(180deg); font-weight: 500; }
+.flashcard-hint { font-size: 0.7rem; color: #666; position: absolute; bottom: 8px; }
+
+/* Questões */
+.question-box { background: #16213e; border-radius: 12px; padding: 20px; margin: 16px 0; border-left: 4px solid #ffd700; }
+.question-box p { margin-bottom: 12px; }
+.question-type { font-size: 0.75rem; color: #ffd700; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.options { list-style: none; padding: 0; }
+.options li { padding: 10px 14px; margin: 6px 0; background: #0f3460; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+.options li:hover { border-color: #00d4aa44; }
+.options li.selected { border-color: #ffd700; background: #1a2a4e; }
+.options li.correct { border-color: #00ff88; background: #0a3020; }
+.options li.wrong { border-color: #ff4444; background: #3a1010; }
+.feedback { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 0.9rem; }
+.feedback.show { display: block; }
+.feedback.correct { background: #0a3020; border: 1px solid #00ff88; color: #00ff88; }
+.feedback.wrong { background: #3a1010; border: 1px solid #ff4444; color: #ff4444; }
+
+/* Checklist */
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding: 12px 16px; margin: 8px 0; background: #16213e; border-radius: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; }
+.checklist li:hover { background: #1a2a4e; }
+.checklist li.done { opacity: 0.5; text-decoration: line-through; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #00d4aa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.checklist li.done .check-circle { background: #00d4aa; }
+.checklist li.done .check-circle::after { content: '✓'; color: #1a1a2e; font-weight: bold; font-size: 14px; }
+.time-tag { font-size: 0.75rem; color: #888; margin-left: auto; white-space: nowrap; }
+
+/* Gabarito */
+.gabarito { background: #0f3460; border-radius: 12px; padding: 20px; margin: 16px 0; border: 1px solid #00d4aa33; }
+.gabarito h3 { color: #00d4aa; margin-top: 0; }
+.gabarito p { margin-bottom: 10px; font-size: 0.9rem; }
+.gabarito-toggle { background: #00d4aa; color: #1a1a2e; border: none; padding: 12px 24px; border-radius: 8px; font-family: 'Lexend', sans-serif; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin: 20px 0; }
+.gabarito-section { display: none; }
+.gabarito-section.visible { display: block; }
+
+/* Missão */
+.mission-badge { display: inline-block; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin: 4px 4px 4px 0; }
+.concept-box { background: #16213e; border-radius: 12px; padding: 16px; margin: 12px 0; border: 1px solid #00d4aa22; }
+.formula { font-size: 1.1rem; color: #00ff88; font-weight: 600; text-align: center; padding: 12px; background: #0f3460; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>Revisão Noturna — 18/06</h1>
+<p class="date">Quarta-feira | Física + Química + Português</p>
+
+<div class="xp-container">
+  <span class="xp-label">XP do dia: <span id="xp-count">0</span> / 100</span>
+  <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar">0%</div></div>
+</div>
+
+<div>
+  <span class="mission-badge">Missão: Força de Atrito</span>
+  <span class="mission-badge">Missão: Ligação Covalente</span>
+  <span class="mission-badge">Missão: Classes Gramaticais</span>
+</div>
+
+<!-- CONCEITOS-CHAVE -->
+<h2>Conceitos-Chave do Dia</h2>
+
+<div class="concept-box">
+  <h3>Física — Força de Atrito</h3>
+  <p>Atrito é a força que se opõe ao movimento entre superfícies em contato.</p>
+  <p><strong>Atrito estático:</strong> impede o início do movimento. Sempre maior ou igual ao cinético.</p>
+  <p><strong>Atrito cinético:</strong> atua durante o movimento. Valor constante.</p>
+  <div class="formula">F<sub>at</sub> = μ × N</div>
+  <p>μ = coeficiente de atrito (tabelado, sem unidade).<br>
+  N = força normal (geralmente igual ao peso em superfície plana).</p>
+  <p><strong>Analogia:</strong> pense no atrito como o grip da prancha no surf — sem ele, você escorrega. O atrito estático é o wax novo; o cinético é o wax gasto.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Química — Ligação Covalente e Anomalias do Octeto</h3>
+  <p>Ligação covalente: dois átomos compartilham pares de elétrons.</p>
+  <p><strong>Regra do octeto:</strong> átomos tendem a ter 8 elétrons na camada de valência.</p>
+  <p><strong>Anomalias:</strong></p>
+  <p>— Expansão do octeto: átomos com d disponível (P, S, Cl) podem ter mais de 8 elétrons. Ex: PCl₅ (10 elétrons ao redor do P).</p>
+  <p>— Contração do octeto: átomos com menos de 8 elétrons ficam estáveis. Ex: BF₃ (6 elétrons ao redor do B).</p>
+  <p><strong>Analogia:</strong> a regra do octeto é como um contrato padrão — funciona na maioria dos casos, mas alguns "investidores" (átomos) negociam condições especiais.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Português — Substantivos e Adjetivos</h3>
+  <p><strong>Substantivo:</strong> nomeia seres, objetos, sentimentos, lugares.</p>
+  <p>Classificação: comum/próprio, concreto/abstrato, simples/composto, primitivo/derivado, coletivo.</p>
+  <p><strong>Adjetivo:</strong> qualifica ou caracteriza o substantivo.</p>
+  <p>Concordância nominal: o adjetivo concorda em gênero e número com o substantivo que modifica.</p>
+  <p><strong>Conexão prática:</strong> em um pitch de negócios, substantivos são os fatos e adjetivos são o que convence o investidor. "Mercado promissor" — mercado (substantivo) + promissor (adjetivo).</p>
+</div>
+
+<!-- FLASHCARDS -->
+<h2>Flashcards — Active Recall</h2>
+<p style="font-size:0.8rem; color:#888;">Toque no card para virar.</p>
+
+<div class="flashcard-grid">
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual a diferença entre atrito estático e cinético?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Estático impede o início do movimento (maior valor). Cinético atua durante o movimento (valor constante e menor).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual a fórmula da força de atrito e o que cada variável representa?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>F<sub>at</sub> = μ × N<br>μ = coeficiente de atrito<br>N = força normal</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>O que é ligação covalente?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Ligação em que dois átomos compartilham um ou mais pares de elétrons para atingir estabilidade.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>O que é expansão do octeto? Dê um exemplo.</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Quando um átomo acomoda mais de 8 elétrons na valência (usa orbitais d). Ex: PCl₅ — fósforo com 10 elétrons.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual a diferença entre substantivo concreto e abstrato?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Concreto: existe por si só (mesa, pessoa). Abstrato: depende de outro ser para existir (amor, coragem, beleza).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTÕES -->
+<h2>Questões</h2>
+
+<div class="question-box">
+  <span class="question-type">Estilo ENEM</span>
+  <p><strong>Questão 1.</strong> Um bloco de 5 kg está sobre uma superfície horizontal. O coeficiente de atrito estático entre o bloco e a superfície é 0,4. Considere g = 10 m/s². Qual a força mínima horizontal necessária para iniciar o movimento do bloco?</p>
+  <ul class="options" id="q1-options">
+    <li onclick="selectOption(this, 'q1', false)">a) 10 N</li>
+    <li onclick="selectOption(this, 'q1', false)">b) 15 N</li>
+    <li onclick="selectOption(this, 'q1', true)">c) 20 N</li>
+    <li onclick="selectOption(this, 'q1', false)">d) 25 N</li>
+    <li onclick="selectOption(this, 'q1', false)">e) 50 N</li>
+  </ul>
+  <div class="feedback" id="q1-feedback-correct">Correto. +20 XP</div>
+  <div class="feedback" id="q1-feedback-wrong">Revise a fórmula. Veja o gabarito comentado no final.</div>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Estilo Exame Português</span>
+  <p><strong>Questão 2.</strong> Considere a molécula de SF₆ (hexafluoreto de enxofre). Explique por que esta molécula constitui uma anomalia à regra do octeto, identificando o tipo de anomalia e o número de elétrons na camada de valência do átomo central.</p>
+  <p style="font-size:0.85rem; color:#888;">Resposta de desenvolvimento — escreva no caderno. Gabarito comentado no final.</p>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Discursiva</span>
+  <p><strong>Questão 3.</strong> Um empreendedor precisa redigir um pitch de 3 linhas para investidores. Identifique, no texto abaixo, todos os substantivos e adjetivos, classificando cada substantivo como concreto ou abstrato:</p>
+  <p style="background:#0f3460; padding:12px; border-radius:8px; font-style:normal;">"A empresa inovadora oferece soluções digitais para o mercado brasileiro. Nossa missão é criar valor sustentável para clientes exigentes."</p>
+  <p style="font-size:0.85rem; color:#888;">Resposta no caderno. Gabarito comentado no final.</p>
+</div>
+
+<!-- CHECKLIST -->
+<h2>Checklist de Revisão — 18:30 às 20:00</h2>
+<p style="font-size:0.85rem; color:#888; margin-bottom:12px;">Blocos de 20 min. Marque cada bloco ao concluir.</p>
+
+<ul class="checklist" id="checklist">
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 1 — Física:</strong> Reler conceitos de atrito + refazer 2 exercícios da pg 119-120</span>
+    <span class="time-tag">18:30–18:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 2 — Química:</strong> Reler ligação covalente + desenhar estruturas de Lewis (H₂O, CO₂, PCl₅)</span>
+    <span class="time-tag">18:50–19:10</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 3 — Português:</strong> Classificar substantivos e adjetivos em 5 frases do cap 7</span>
+    <span class="time-tag">19:10–19:30</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 4 — Questões:</strong> Resolver as 3 questões acima + conferir gabarito</span>
+    <span class="time-tag">19:30–19:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Encerramento:</strong> Revisar flashcards errados + anotar 1 dúvida para o professor</span>
+    <span class="time-tag">19:50–20:00</span>
+  </li>
+</ul>
+
+<!-- GABARITO -->
+<h2>Gabarito Comentado</h2>
+<button class="gabarito-toggle" onclick="toggleGabarito()">Mostrar Gabarito</button>
+
+<div class="gabarito-section" id="gabarito">
+  <div class="gabarito">
+    <h3>Questão 1 — ENEM</h3>
+    <p><strong>Resposta: C) 20 N</strong></p>
+    <p>Resolução passo a passo:</p>
+    <p>1. Calcular a força normal: N = m × g = 5 × 10 = 50 N</p>
+    <p>2. Aplicar a fórmula do atrito estático máximo: F<sub>at(máx)</sub> = μ<sub>e</sub> × N = 0,4 × 50 = 20 N</p>
+    <p>3. A força mínima para iniciar o movimento deve superar o atrito estático máximo, portanto F = 20 N.</p>
+    <p style="color:#888; font-size:0.85rem;">Competência ENEM: resolver situações-problema envolvendo leis de Newton e forças de contato.</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 2 — Exame Português</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p>A molécula SF₆ constitui uma anomalia à regra do octeto por expansão do octeto. O átomo central (enxofre, S) realiza 6 ligações covalentes simples com 6 átomos de flúor, totalizando 12 elétrons na sua camada de valência.</p>
+    <p>Isto é possível porque o enxofre pertence ao 3º período e dispõe de orbitais d vazios que podem acomodar elétrons adicionais além dos 8 previstos pela regra do octeto.</p>
+    <p style="color:#888; font-size:0.85rem;">Critério IAVE: identificar o tipo de anomalia (1 ponto) + justificar com base na estrutura eletrónica (2 pontos) + indicar nº de elétrons (1 ponto).</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 3 — Discursiva</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p><strong>Substantivos:</strong></p>
+    <p>— empresa (concreto) | soluções (abstrato) | mercado (abstrato) | missão (abstrato) | valor (abstrato) | clientes (concreto)</p>
+    <p><strong>Adjetivos:</strong></p>
+    <p>— inovadora | digitais | brasileiro | sustentável | exigentes</p>
+    <p><strong>Regra de concordância aplicada:</strong> "soluções digitais" (feminino plural + feminino plural); "mercado brasileiro" (masculino singular + masculino singular); "valor sustentável" (masculino singular + masculino singular); "clientes exigentes" (masculino plural + masculino plural).</p>
+    <p style="color:#888; font-size:0.85rem;">Conexão prática: em um pitch, substantivos abstratos (missão, valor) criam identidade de marca, enquanto adjetivos (inovadora, sustentável) diferenciam o negócio.</p>
+  </div>
+</div>
+
+<script>
+let xp = 0;
+function addXP(amount) {
+  xp = Math.min(xp + amount, 100);
+  document.getElementById('xp-count').textContent = xp;
+  const bar = document.getElementById('xp-bar');
+  bar.style.width = xp + '%';
+  bar.textContent = xp + '%';
+}
+
+function flipCard(card) {
+  card.classList.toggle('flipped');
+  if (card.classList.contains('flipped') && !card.dataset.scored) {
+    addXP(5);
+    card.dataset.scored = 'true';
+  }
+}
+
+function selectOption(li, qId, isCorrect) {
+  const parent = li.parentElement;
+  if (parent.dataset.answered) return;
+  parent.dataset.answered = 'true';
+  
+  li.classList.add('selected');
+  if (isCorrect) {
+    li.classList.add('correct');
+    const fb = document.getElementById(qId + '-feedback-correct');
+    fb.classList.add('show', 'correct');
+    addXP(20);
+  } else {
+    li.classList.add('wrong');
+    // mostrar a correta
+    const options = parent.querySelectorAll('li');
+    options.forEach(opt => { if (opt !== li && opt.getAttribute('onclick').includes('true')) opt.classList.add('correct'); });
+    const fb = document.getElementById(qId + '-feedback-wrong');
+    fb.classList.add('show', 'wrong');
+    addXP(5);
+  }
+}
+
+function toggleCheck(li) {
+  li.classList.toggle('done');
+  if (li.classList.contains('done') && !li.dataset.scored) {
+    addXP(8);
+    li.dataset.scored = 'true';
+  }
+}
+
+function toggleGabarito() {
+  const g = document.getElementById('gabarito');
+  g.classList.toggle('visible');
+  const btn = document.querySelector('.gabarito-toggle');
+  btn.textContent = g.classList.contains('visible') ? 'Ocultar Gabarito' : 'Mostrar Gabarito';
+}
+</script>
+
+</body>
+</html>

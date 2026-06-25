@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chico — Revisão 22/06</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Lexend', sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  line-height: 1.9;
+  font-size: 17px;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+h1 { color: #00d4aa; font-size: 1.6rem; margin-bottom: 8px; font-weight: 600; }
+h2 { color: #00d4aa; font-size: 1.3rem; margin: 30px 0 12px; font-weight: 500; border-bottom: 2px solid #00d4aa33; padding-bottom: 6px; }
+h3 { color: #ffd700; font-size: 1.1rem; margin: 20px 0 8px; font-weight: 500; }
+.date { color: #888; font-size: 0.9rem; margin-bottom: 20px; }
+.xp-container { background: #16213e; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.xp-bar-bg { background: #0f3460; border-radius: 8px; height: 24px; overflow: hidden; margin-top: 8px; }
+.xp-bar { background: linear-gradient(90deg, #00d4aa, #00ff88); height: 100%; border-radius: 8px; transition: width 0.8s ease; width: 0%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #1a1a2e; }
+.xp-label { font-size: 0.85rem; color: #00d4aa; font-weight: 500; }
+
+.flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+@media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+.flashcard { perspective: 1000px; height: 180px; cursor: pointer; }
+.flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-front, .flashcard-back {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; font-size: 0.9rem;
+}
+.flashcard-front { background: #16213e; border: 2px solid #00d4aa44; color: #e0e0e0; }
+.flashcard-back { background: #0f3460; border: 2px solid #00d4aa; color: #00ff88; transform: rotateY(180deg); font-weight: 500; }
+.flashcard-hint { font-size: 0.7rem; color: #666; position: absolute; bottom: 8px; }
+
+.question-box { background: #16213e; border-radius: 12px; padding: 20px; margin: 16px 0; border-left: 4px solid #ffd700; }
+.question-box p { margin-bottom: 12px; }
+.question-type { font-size: 0.75rem; color: #ffd700; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.options { list-style: none; padding: 0; }
+.options li { padding: 10px 14px; margin: 6px 0; background: #0f3460; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+.options li:hover { border-color: #00d4aa44; }
+.options li.selected { border-color: #ffd700; background: #1a2a4e; }
+.options li.correct { border-color: #00ff88; background: #0a3020; }
+.options li.wrong { border-color: #ff4444; background: #3a1010; }
+.feedback { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 0.9rem; }
+.feedback.show { display: block; }
+.feedback.correct { background: #0a3020; border: 1px solid #00ff88; color: #00ff88; }
+.feedback.wrong { background: #3a1010; border: 1px solid #ff4444; color: #ff4444; }
+
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding: 12px 16px; margin: 8px 0; background: #16213e; border-radius: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; }
+.checklist li:hover { background: #1a2a4e; }
+.checklist li.done { opacity: 0.5; text-decoration: line-through; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #00d4aa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.checklist li.done .check-circle { background: #00d4aa; }
+.checklist li.done .check-circle::after { content: '✓'; color: #1a1a2e; font-weight: bold; font-size: 14px; }
+.time-tag { font-size: 0.75rem; color: #888; margin-left: auto; white-space: nowrap; }
+
+.gabarito { background: #0f3460; border-radius: 12px; padding: 20px; margin: 16px 0; border: 1px solid #00d4aa33; }
+.gabarito h3 { color: #00d4aa; margin-top: 0; }
+.gabarito p { margin-bottom: 10px; font-size: 0.9rem; }
+.gabarito-toggle { background: #00d4aa; color: #1a1a2e; border: none; padding: 12px 24px; border-radius: 8px; font-family: 'Lexend', sans-serif; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin: 20px 0; }
+.gabarito-section { display: none; }
+.gabarito-section.visible { display: block; }
+
+.mission-badge { display: inline-block; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin: 4px 4px 4px 0; }
+.concept-box { background: #16213e; border-radius: 12px; padding: 16px; margin: 12px 0; border: 1px solid #00d4aa22; }
+.formula { font-size: 1.05rem; color: #00ff88; font-weight: 600; text-align: center; padding: 12px; background: #0f3460; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>Revisão Noturna — 22/06</h1>
+<p class="date">Domingo | Física + Química + Biologia + Literatura</p>
+
+<div class="xp-container">
+  <span class="xp-label">XP do dia: <span id="xp-count">0</span> / 120</span>
+  <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar">0%</div></div>
+</div>
+
+<div>
+  <span class="mission-badge">Missão: Lançamento Oblíquo</span>
+  <span class="mission-badge">Missão: Estequiometria</span>
+  <span class="mission-badge">Missão: Dinâmica Populacional</span>
+</div>
+
+<!-- CONCEITOS-CHAVE -->
+<h2>Conceitos-Chave do Dia</h2>
+
+<div class="concept-box">
+  <h3>Fisica — Lançamento Oblíquo</h3>
+  <p>Objeto lançado com velocidade inicial formando ângulo com a horizontal. A trajetória é uma parábola.</p>
+  <p><strong>Decomposição da velocidade:</strong></p>
+  <div class="formula">V<sub>x</sub> = V₀ . cos θ &nbsp;&nbsp;|&nbsp;&nbsp; V<sub>y</sub> = V₀ . sen θ</div>
+  <p><strong>Eixo X (horizontal):</strong> movimento uniforme (sem aceleração).</p>
+  <p><strong>Eixo Y (vertical):</strong> movimento uniformemente variado (g = 10 m/s² para baixo).</p>
+  <p><strong>Fórmulas principais:</strong></p>
+  <div class="formula">Alcance = V₀² . sen(2θ) / g</div>
+  <div class="formula">H<sub>máx</sub> = V₀² . sen²θ / 2g</div>
+  <div class="formula">T<sub>voo</sub> = 2 . V₀ . sen θ / g</div>
+  <p><strong>Ângulo de alcance máximo:</strong> 45°.</p>
+  <p><strong>Analogia:</strong> pense no lançamento oblíquo como um passe longo no futebol — o jogador precisa calcular ângulo e força para a bola chegar no companheiro.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Química — Casos Especiais de Estequiometria</h3>
+  <p><strong>Reagente limitante:</strong> o reagente que acaba primeiro e determina a quantidade de produto formado.</p>
+  <p><strong>Reagente em excesso:</strong> sobra após a reação terminar.</p>
+  <p><strong>Pureza:</strong> nem toda amostra é 100% pura. Cálculo real = massa x (% pureza / 100).</p>
+  <p><strong>Rendimento:</strong> a reação nem sempre produz 100% do esperado. Produto real = produto teórico x (% rendimento / 100).</p>
+  <p><strong>Passo a passo:</strong></p>
+  <p>1. Balancear a equação.<br>
+  2. Converter massas em mols.<br>
+  3. Comparar proporção estequiométrica para achar o limitante.<br>
+  4. Calcular produto com base no limitante.<br>
+  5. Aplicar pureza e/ou rendimento se necessário.</p>
+  <p><strong>Analogia:</strong> reagente limitante = o ingrediente que acaba primeiro na receita. Se você tem 10 pães e 5 hambúrgueres, o limitante é o hambúrguer — só faz 5 sanduíches.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Biologia — Dinâmica de População</h3>
+  <p><strong>Crescimento populacional:</strong> depende de natalidade, mortalidade, imigração e emigração.</p>
+  <p><strong>Curva J (exponencial):</strong> crescimento sem limites. Ocorre quando recursos são abundantes e não há predadores.</p>
+  <p><strong>Curva S (logística):</strong> crescimento com limite. A população estabiliza na capacidade suporte (K).</p>
+  <div class="formula">K = capacidade suporte do ambiente</div>
+  <p><strong>Fatores reguladores:</strong></p>
+  <p>— Dependentes de densidade: competição, predação, parasitismo, doenças.<br>
+  — Independentes de densidade: catástrofes naturais, clima extremo.</p>
+  <p><strong>Potencial biótico:</strong> capacidade máxima de reprodução em condições ideais.</p>
+  <p><strong>Resistência ambiental:</strong> conjunto de fatores que impedem o potencial biótico de se realizar.</p>
+  <p><strong>Analogia:</strong> pense no mercado — uma startup cresce exponencialmente (curva J) no início, mas eventualmente atinge a saturação do mercado (K). Os concorrentes são a "resistência ambiental".</p>
+</div>
+
+<div class="concept-box">
+  <h3>Literatura — Barroco</h3>
+  <p><strong>Contexto:</strong> Contrarreforma (séc. XVII). Conflito entre fé (medieval) e razão (renascentista).</p>
+  <p><strong>Características:</strong> dualismo, antítese, linguagem rebuscada, cultismo (jogo de palavras) e conceptismo (jogo de ideias).</p>
+  <p><strong>Autores brasileiros:</strong> Gregório de Matos (poesia satírica, lírica, religiosa) e Padre Antônio Vieira (sermões — conceptismo).</p>
+  <p><strong>Figura central:</strong> antítese — oposição de ideias (vida/morte, carne/espírito, pecado/salvação).</p>
+</div>
+
+<!-- FLASHCARDS -->
+<h2>Flashcards — Active Recall</h2>
+<p style="font-size:0.8rem; color:#888;">Toque no card para virar.</p>
+
+<div class="flashcard-grid">
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>No lançamento oblíquo, qual ângulo produz o alcance máximo?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>45°. Nesse ângulo, sen(2θ) = sen(90°) = 1, maximizando o alcance.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>O que é reagente limitante?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>O reagente que é consumido primeiro na reação. Ele determina a quantidade máxima de produto formado.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual a diferença entre curva J e curva S no crescimento populacional?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Curva J = crescimento exponencial (sem limite). Curva S = crescimento logístico (estabiliza em K, a capacidade suporte).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Como calcular o produto real quando há rendimento de 80%?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Produto real = produto teórico x 0,80. Primeiro calcula pela estequiometria, depois multiplica pelo rendimento.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Quais as duas vertentes estilísticas do Barroco?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Cultismo (jogo de palavras, forma rebuscada — Gregório de Matos) e Conceptismo (jogo de ideias, argumentação — Padre Vieira).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTÕES -->
+<h2>Questões</h2>
+
+<div class="question-box">
+  <span class="question-type">Estilo ENEM</span>
+  <p><strong>Questão 1.</strong> Um projétil é lançado com velocidade inicial de 20 m/s, formando um ângulo de 30° com a horizontal. Considerando g = 10 m/s² e desprezando a resistência do ar, qual a altura máxima atingida pelo projétil?</p>
+  <p style="font-size:0.85rem; color:#aaa;">Dados: sen 30° = 0,5 | cos 30° = 0,87</p>
+  <ul class="options" id="q1-options">
+    <li onclick="selectOption(this, 'q1', false)">a) 2,5 m</li>
+    <li onclick="selectOption(this, 'q1', true)">b) 5,0 m</li>
+    <li onclick="selectOption(this, 'q1', false)">c) 10,0 m</li>
+    <li onclick="selectOption(this, 'q1', false)">d) 15,0 m</li>
+    <li onclick="selectOption(this, 'q1', false)">e) 20,0 m</li>
+  </ul>
+  <div class="feedback" id="q1-feedback-correct">Correto. +20 XP</div>
+  <div class="feedback" id="q1-feedback-wrong">Revise a fórmula de H máx. Veja o gabarito no final.</div>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Estilo Exame Português</span>
+  <p><strong>Questão 2.</strong> Numa reação de combustão, 16 g de metano (CH₄) reagem com 80 g de oxigénio (O₂). Sabendo que a reação balanceada é:</p>
+  <p style="background:#0f3460; padding:10px; border-radius:8px; text-align:center;">CH₄ + 2 O₂ → CO₂ + 2 H₂O</p>
+  <p>Determine: (a) qual o reagente limitante; (b) a massa de CO₂ produzida; (c) a massa do reagente em excesso que sobra.</p>
+  <p style="font-size:0.85rem; color:#888;">Massas molares: C=12, H=1, O=16. Resposta no caderno. Gabarito no final.</p>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Discursiva</span>
+  <p><strong>Questão 3.</strong> Uma startup de aquicultura (criação de peixes) planeja instalar tanques em uma lagoa. O biólogo consultor alerta que a capacidade suporte (K) da lagoa é de 5.000 peixes. O investidor quer colocar 8.000 para maximizar lucro no curto prazo. Com base nos conceitos de dinâmica populacional, argumente por que ultrapassar K é um risco econômico, citando pelo menos 2 fatores reguladores que atuariam.</p>
+  <p style="font-size:0.85rem; color:#888;">Resposta no caderno. Gabarito comentado no final.</p>
+</div>
+
+<!-- CHECKLIST -->
+<h2>Checklist de Revisão — 18:30 às 20:00</h2>
+<p style="font-size:0.85rem; color:#888; margin-bottom:12px;">Blocos de 20 min. Marque cada bloco ao concluir.</p>
+
+<ul class="checklist" id="checklist">
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 1 — Física:</strong> Reler fórmulas do lançamento oblíquo + resolver pág 39 (questões 1 e 3)</span>
+    <span class="time-tag">18:30–18:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 2 — Química:</strong> Reler estequiometria + resolver pág 24 (1,2,3) identificando reagente limitante</span>
+    <span class="time-tag">18:50–19:10</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 3 — Biologia:</strong> Desenhar curvas J e S no caderno + anotar 3 fatores reguladores</span>
+    <span class="time-tag">19:10–19:30</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 4 — Questões:</strong> Resolver as 3 questões acima + conferir gabarito</span>
+    <span class="time-tag">19:30–19:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Encerramento:</strong> Revisar flashcards errados + anotar dúvidas</span>
+    <span class="time-tag">19:50–20:00</span>
+  </li>
+</ul>
+
+<!-- GABARITO -->
+<h2>Gabarito Comentado</h2>
+<button class="gabarito-toggle" onclick="toggleGabarito()">Mostrar Gabarito</button>
+
+<div class="gabarito-section" id="gabarito">
+  <div class="gabarito">
+    <h3>Questão 1 — ENEM</h3>
+    <p><strong>Resposta: B) 5,0 m</strong></p>
+    <p>Resolução:</p>
+    <p>1. Componente vertical da velocidade: V<sub>y</sub> = V₀ . sen θ = 20 . 0,5 = 10 m/s</p>
+    <p>2. Fórmula da altura máxima: H<sub>máx</sub> = V<sub>y</sub>² / (2g) = 10² / (2 . 10) = 100 / 20 = 5,0 m</p>
+    <p>Alternativa: usar H<sub>máx</sub> = V₀² . sen²θ / 2g = 400 . 0,25 / 20 = 5,0 m</p>
+    <p style="color:#888; font-size:0.85rem;">Competência ENEM: aplicar relações entre grandezas físicas em problemas de cinemática.</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 2 — Exame Português</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p><strong>(a) Reagente limitante:</strong></p>
+    <p>— Mols de CH₄ = 16/16 = 1 mol</p>
+    <p>— Mols de O₂ = 80/32 = 2,5 mol</p>
+    <p>— Proporção estequiométrica: 1 CH₄ : 2 O₂</p>
+    <p>— Para 1 mol de CH₄, precisa de 2 mol de O₂. Temos 2,5 mol de O₂ (mais que suficiente).</p>
+    <p>— Reagente limitante: CH₄</p>
+    <p><strong>(b) Massa de CO₂:</strong></p>
+    <p>— 1 mol CH₄ → 1 mol CO₂</p>
+    <p>— Massa de CO₂ = 1 mol x 44 g/mol = 44 g</p>
+    <p><strong>(c) Excesso de O₂:</strong></p>
+    <p>— O₂ consumido = 2 mol x 32 g/mol = 64 g</p>
+    <p>— O₂ em excesso = 80 - 64 = 16 g</p>
+    <p style="color:#888; font-size:0.85rem;">Critério IAVE: identificar limitante com cálculo (3 pontos) + massa de produto (2 pontos) + excesso (2 pontos).</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 3 — Discursiva</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p>Ultrapassar a capacidade suporte (K = 5.000) é um risco econômico porque ativa fatores reguladores dependentes de densidade que reduzem a população de forma abrupta:</p>
+    <p><strong>1. Competição intraespecífica:</strong> com 8.000 peixes disputando alimento e oxigênio para 5.000, haverá subnutrição generalizada. Peixes crescem menos, perdem peso — o produto final perde valor de mercado.</p>
+    <p><strong>2. Doenças e parasitismo:</strong> a superlotação facilita a transmissão de patógenos. Uma epidemia pode matar milhares em dias, gerando prejuízo total (perda do estoque inteiro).</p>
+    <p><strong>Conclusão econômica:</strong> o investidor teria lucro maior no curto prazo se respeitasse K, pois peixes saudáveis em densidade adequada crescem mais rápido, adoecem menos e atingem peso de mercado antes. Ultrapassar K é maximizar risco, não lucro.</p>
+    <p style="color:#888; font-size:0.85rem;">Conexão investidor: esse é o mesmo princípio de "não alavancar demais" — crescimento sustentável supera crescimento agressivo no longo prazo.</p>
+  </div>
+</div>
+
+<script>
+let xp = 0;
+const maxXP = 120;
+function addXP(amount) {
+  xp = Math.min(xp + amount, maxXP);
+  document.getElementById('xp-count').textContent = xp;
+  const bar = document.getElementById('xp-bar');
+  const pct = Math.round((xp/maxXP)*100);
+  bar.style.width = pct + '%';
+  bar.textContent = pct + '%';
+}
+
+function flipCard(card) {
+  card.classList.toggle('flipped');
+  if (card.classList.contains('flipped') && !card.dataset.scored) {
+    addXP(5);
+    card.dataset.scored = 'true';
+  }
+}
+
+function selectOption(li, qId, isCorrect) {
+  const parent = li.parentElement;
+  if (parent.dataset.answered) return;
+  parent.dataset.answered = 'true';
+  li.classList.add('selected');
+  if (isCorrect) {
+    li.classList.add('correct');
+    const fb = document.getElementById(qId + '-feedback-correct');
+    fb.classList.add('show', 'correct');
+    addXP(20);
+  } else {
+    li.classList.add('wrong');
+    const options = parent.querySelectorAll('li');
+    options.forEach(opt => { if (opt !== li && opt.getAttribute('onclick').includes('true')) opt.classList.add('correct'); });
+    const fb = document.getElementById(qId + '-feedback-wrong');
+    fb.classList.add('show', 'wrong');
+    addXP(5);
+  }
+}
+
+function toggleCheck(li) {
+  li.classList.toggle('done');
+  if (li.classList.contains('done') && !li.dataset.scored) {
+    addXP(10);
+    li.dataset.scored = 'true';
+  }
+}
+
+function toggleGabarito() {
+  const g = document.getElementById('gabarito');
+  g.classList.toggle('visible');
+  const btn = document.querySelector('.gabarito-toggle');
+  btn.textContent = g.classList.contains('visible') ? 'Ocultar Gabarito' : 'Mostrar Gabarito';
+}
+</script>
+
+</body>
+</html>

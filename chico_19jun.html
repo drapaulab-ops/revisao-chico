@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chico — Revisão 19/06</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Lexend', sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  line-height: 1.9;
+  font-size: 17px;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+h1 { color: #00d4aa; font-size: 1.6rem; margin-bottom: 8px; font-weight: 600; }
+h2 { color: #00d4aa; font-size: 1.3rem; margin: 30px 0 12px; font-weight: 500; border-bottom: 2px solid #00d4aa33; padding-bottom: 6px; }
+h3 { color: #ffd700; font-size: 1.1rem; margin: 20px 0 8px; font-weight: 500; }
+.date { color: #888; font-size: 0.9rem; margin-bottom: 20px; }
+.xp-container { background: #16213e; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.xp-bar-bg { background: #0f3460; border-radius: 8px; height: 24px; overflow: hidden; margin-top: 8px; }
+.xp-bar { background: linear-gradient(90deg, #00d4aa, #00ff88); height: 100%; border-radius: 8px; transition: width 0.8s ease; width: 0%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #1a1a2e; }
+.xp-label { font-size: 0.85rem; color: #00d4aa; font-weight: 500; }
+
+.flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+@media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+.flashcard { perspective: 1000px; height: 180px; cursor: pointer; }
+.flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-front, .flashcard-back {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; font-size: 0.9rem;
+}
+.flashcard-front { background: #16213e; border: 2px solid #00d4aa44; color: #e0e0e0; }
+.flashcard-back { background: #0f3460; border: 2px solid #00d4aa; color: #00ff88; transform: rotateY(180deg); font-weight: 500; }
+.flashcard-hint { font-size: 0.7rem; color: #666; position: absolute; bottom: 8px; }
+
+.question-box { background: #16213e; border-radius: 12px; padding: 20px; margin: 16px 0; border-left: 4px solid #ffd700; }
+.question-box p { margin-bottom: 12px; }
+.question-type { font-size: 0.75rem; color: #ffd700; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.options { list-style: none; padding: 0; }
+.options li { padding: 10px 14px; margin: 6px 0; background: #0f3460; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+.options li:hover { border-color: #00d4aa44; }
+.options li.selected { border-color: #ffd700; background: #1a2a4e; }
+.options li.correct { border-color: #00ff88; background: #0a3020; }
+.options li.wrong { border-color: #ff4444; background: #3a1010; }
+.feedback { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 0.9rem; }
+.feedback.show { display: block; }
+.feedback.correct { background: #0a3020; border: 1px solid #00ff88; color: #00ff88; }
+.feedback.wrong { background: #3a1010; border: 1px solid #ff4444; color: #ff4444; }
+
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding: 12px 16px; margin: 8px 0; background: #16213e; border-radius: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; }
+.checklist li:hover { background: #1a2a4e; }
+.checklist li.done { opacity: 0.5; text-decoration: line-through; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #00d4aa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.checklist li.done .check-circle { background: #00d4aa; }
+.checklist li.done .check-circle::after { content: '✓'; color: #1a1a2e; font-weight: bold; font-size: 14px; }
+.time-tag { font-size: 0.75rem; color: #888; margin-left: auto; white-space: nowrap; }
+
+.gabarito { background: #0f3460; border-radius: 12px; padding: 20px; margin: 16px 0; border: 1px solid #00d4aa33; }
+.gabarito h3 { color: #00d4aa; margin-top: 0; }
+.gabarito p { margin-bottom: 10px; font-size: 0.9rem; }
+.gabarito-toggle { background: #00d4aa; color: #1a1a2e; border: none; padding: 12px 24px; border-radius: 8px; font-family: 'Lexend', sans-serif; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin: 20px 0; }
+.gabarito-section { display: none; }
+.gabarito-section.visible { display: block; }
+
+.mission-badge { display: inline-block; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin: 4px 4px 4px 0; }
+.concept-box { background: #16213e; border-radius: 12px; padding: 16px; margin: 12px 0; border: 1px solid #00d4aa22; }
+.formula { font-size: 1.1rem; color: #00ff88; font-weight: 600; text-align: center; padding: 12px; background: #0f3460; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>Revisão — 19/06</h1>
+<p class="date">Quinta-feira | Geografia: Solo + Indústria</p>
+
+<div class="xp-container">
+  <span class="xp-label">XP do dia: <span id="xp-count">0</span> / 100</span>
+  <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar">0%</div></div>
+</div>
+
+<div>
+  <span class="mission-badge">Missão: Tipos de Solo</span>
+  <span class="mission-badge">Missão: Indústria e Espaço</span>
+</div>
+
+<!-- CONCEITOS-CHAVE -->
+<h2>Conceitos-Chave</h2>
+
+<div class="concept-box">
+  <h3>Geografia A — Solo</h3>
+  <p><strong>Solo</strong> = camada superficial da crosta terrestre, formada por minerais, matéria orgânica, água e ar.</p>
+  <p><strong>Formação:</strong> rocha-mãe + intemperismo (físico, químico, biológico) + tempo.</p>
+  <p><strong>Horizontes do solo:</strong></p>
+  <p>O — matéria orgânica (serrapilheira).<br>
+  A — solo fértil, escuro, rico em húmus.<br>
+  B — acúmulo de minerais lixiviados.<br>
+  C — rocha parcialmente decomposta.<br>
+  R — rocha-mãe intacta.</p>
+  <p><strong>Tipos no Brasil:</strong> latossolo (cerrado, profundo), argissolo (mata atlântica), neossolo (raso, jovem).</p>
+  <p><strong>Degradação:</strong> erosão, desertificação, salinização, compactação.</p>
+  <p><strong>Conexão investidor:</strong> o agronegócio brasileiro depende diretamente da qualidade do solo. Latossolos do cerrado sustentam a maior fronteira agrícola do mundo — um ativo estratégico.</p>
+</div>
+
+<div class="concept-box">
+  <h3>Geografia B — Indústria</h3>
+  <p><strong>Revoluções Industriais:</strong></p>
+  <p>1a (séc. XVIII) — carvão, máquina a vapor, têxtil, Inglaterra.<br>
+  2a (séc. XIX) — petróleo, eletricidade, aço, EUA/Alemanha.<br>
+  3a (séc. XX) — informática, robótica, telecomunicações.<br>
+  4a (atual) — IA, IoT, biotecnologia, impressão 3D.</p>
+  <p><strong>Tipos de indústria:</strong> de base (matéria-prima pesada), de bens de capital (máquinas), de bens de consumo (duráveis e não duráveis).</p>
+  <p><strong>Fatores locacionais:</strong> matéria-prima, mão de obra, mercado consumidor, transporte, energia, incentivos fiscais.</p>
+  <p><strong>Conexão empreendedor:</strong> a 4a revolução industrial é onde surgem as maiores oportunidades para startups. Quem entende os fatores locacionais sabe onde abrir um negócio com vantagem competitiva.</p>
+</div>
+
+<!-- FLASHCARDS -->
+<h2>Flashcards — Active Recall</h2>
+<p style="font-size:0.8rem; color:#888;">Toque no card para virar.</p>
+
+<div class="flashcard-grid">
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Quais são os horizontes do solo, do mais superficial ao mais profundo?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>O (orgânico) → A (fértil/húmus) → B (acúmulo mineral) → C (rocha decomposta) → R (rocha-mãe)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual a diferença entre intemperismo físico e químico?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Físico: fragmenta a rocha sem alterar composição (temperatura, gelo). Químico: altera a composição mineral (água + CO₂ = dissolução).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Quais as 4 Revoluções Industriais e sua fonte de energia principal?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>1a: carvão | 2a: petróleo/eletricidade | 3a: energia nuclear + digital | 4a: dados + energias renováveis</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>O que são fatores locacionais da indústria? Cite 3.</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Condições que determinam onde instalar uma indústria. Ex: matéria-prima, mão de obra qualificada, mercado consumidor próximo.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Qual o tipo de solo predominante no Cerrado brasileiro e por que é estratégico?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Latossolo — profundo, bem drenado. Com correção (calcário), sustenta a maior fronteira agrícola do mundo (soja, milho, algodão).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTÕES -->
+<h2>Questões</h2>
+
+<div class="question-box">
+  <span class="question-type">Estilo ENEM</span>
+  <p><strong>Questão 1.</strong> A expansão da fronteira agrícola no Cerrado brasileiro nas últimas décadas foi possível, em grande parte, pela correção da acidez dos latossolos com calcário. Esse processo permitiu transformar solos naturalmente pobres em áreas altamente produtivas. A técnica descrita relaciona-se diretamente com qual fator de formação/característica do solo?</p>
+  <ul class="options" id="q1-options">
+    <li onclick="selectOption(this, 'q1', false)">a) Profundidade do horizonte R</li>
+    <li onclick="selectOption(this, 'q1', false)">b) Presença de matéria orgânica no horizonte O</li>
+    <li onclick="selectOption(this, 'q1', true)">c) Composição química do horizonte B (acúmulo de óxidos de ferro e alumínio)</li>
+    <li onclick="selectOption(this, 'q1', false)">d) Espessura do horizonte C</li>
+    <li onclick="selectOption(this, 'q1', false)">e) Velocidade do intemperismo físico na região</li>
+  </ul>
+  <div class="feedback" id="q1-feedback-correct">Correto. +20 XP</div>
+  <div class="feedback" id="q1-feedback-wrong">Revise os horizontes do solo. Veja o gabarito no final.</div>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Estilo Exame Português</span>
+  <p><strong>Questão 2.</strong> Explique de que forma os fatores locacionais influenciam a decisão de implantação de uma unidade industrial. Na sua resposta, refira-se a pelo menos três fatores distintos, exemplificando com um tipo de indústria.</p>
+  <p style="font-size:0.85rem; color:#888;">Resposta de desenvolvimento — escreva no caderno. Gabarito comentado no final.</p>
+</div>
+
+<div class="question-box">
+  <span class="question-type">Discursiva</span>
+  <p><strong>Questão 3.</strong> Um investidor analisa dois terrenos para instalar uma agroindústria no Brasil: um no Cerrado (latossolo profundo, distante de centros urbanos) e outro na Zona da Mata (argissolo fértil, próximo a portos). Considerando os conceitos de solo e fatores locacionais, argumente qual terreno apresenta maior vantagem estratégica para uma indústria de processamento de soja. Justifique com pelo menos 2 fatores.</p>
+  <p style="font-size:0.85rem; color:#888;">Resposta no caderno. Gabarito comentado no final.</p>
+</div>
+
+<!-- CHECKLIST -->
+<h2>Checklist de Revisão — 18:30 às 20:00</h2>
+<p style="font-size:0.85rem; color:#888; margin-bottom:12px;">Blocos de 20 min. Marque cada bloco ao concluir.</p>
+
+<ul class="checklist" id="checklist">
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 1 — Solo:</strong> Reler conceitos + desenhar os 5 horizontes no caderno com cores</span>
+    <span class="time-tag">18:30–18:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 2 — Indústria:</strong> Reler revoluções industriais + listar 1 exemplo de startup para cada revolução</span>
+    <span class="time-tag">18:50–19:10</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 3 — Flashcards:</strong> Virar todos os cards + anotar os que errou</span>
+    <span class="time-tag">19:10–19:30</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 4 — Questões:</strong> Resolver as 3 questões + conferir gabarito</span>
+    <span class="time-tag">19:30–19:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Encerramento:</strong> Revisar erros + anotar 1 dúvida para o professor Italo</span>
+    <span class="time-tag">19:50–20:00</span>
+  </li>
+</ul>
+
+<!-- GABARITO -->
+<h2>Gabarito Comentado</h2>
+<button class="gabarito-toggle" onclick="toggleGabarito()">Mostrar Gabarito</button>
+
+<div class="gabarito-section" id="gabarito">
+  <div class="gabarito">
+    <h3>Questão 1 — ENEM</h3>
+    <p><strong>Resposta: C)</strong></p>
+    <p>Os latossolos do Cerrado são naturalmente ácidos devido ao acúmulo de óxidos de ferro e alumínio no horizonte B (processo de lixiviação intensa em clima tropical).</p>
+    <p>A calagem (adição de calcário) neutraliza essa acidez, tornando o solo produtivo. A correção atua diretamente na composição química do horizonte B, onde se concentram esses minerais.</p>
+    <p>As demais alternativas referem-se a características que não são alvo direto da correção com calcário.</p>
+    <p style="color:#888; font-size:0.85rem;">Competência ENEM: compreender processos naturais e intervenções humanas no espaço geográfico.</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 2 — Exame Português</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p>Os fatores locacionais são condições geográficas, económicas e infraestruturais que determinam a localização ideal de uma unidade industrial.</p>
+    <p>Para uma indústria siderúrgica (indústria de base), por exemplo:</p>
+    <p>1. <strong>Proximidade da matéria-prima</strong> — o minério de ferro é pesado e caro de transportar, por isso a indústria se instala perto das jazidas.</p>
+    <p>2. <strong>Disponibilidade de energia</strong> — a siderurgia consome grandes quantidades de energia elétrica, exigindo proximidade de hidrelétricas ou termelétricas.</p>
+    <p>3. <strong>Infraestrutura de transporte</strong> — necessidade de ferrovias e portos para escoar a produção de aço para o mercado interno e externo.</p>
+    <p>Assim, a combinação destes fatores explica, por exemplo, a concentração siderúrgica no Quadrilátero Ferrífero (Minas Gerais, Brasil).</p>
+    <p style="color:#888; font-size:0.85rem;">Critério IAVE: identificar 3 fatores (3 pontos) + exemplificar com indústria concreta (2 pontos) + articular logicamente (1 ponto).</p>
+  </div>
+
+  <div class="gabarito">
+    <h3>Questão 3 — Discursiva</h3>
+    <p><strong>Resposta modelo:</strong></p>
+    <p>Para uma indústria de processamento de soja, o terreno no Cerrado apresenta maior vantagem estratégica pelos seguintes fatores:</p>
+    <p>1. <strong>Proximidade da matéria-prima:</strong> o Cerrado é a principal região produtora de soja do Brasil. Instalar a agroindústria próxima à produção reduz custos de transporte do grão (frete do campo à fábrica).</p>
+    <p>2. <strong>Disponibilidade de terra e expansão:</strong> o latossolo profundo e corrigido permite expansão da área plantada ao redor da indústria, garantindo fornecimento crescente de matéria-prima.</p>
+    <p>3. <strong>Incentivos fiscais:</strong> estados do Cerrado (Goiás, Mato Grosso) oferecem incentivos tributários para agroindústrias como estratégia de desenvolvimento regional.</p>
+    <p>A Zona da Mata, embora próxima a portos, não é região produtora de soja — o custo de transporte do grão até lá anularia a vantagem portuária.</p>
+    <p style="color:#888; font-size:0.85rem;">Conexão investidor: esse raciocínio é exatamente o que fundos de agronegócio usam para decidir onde alocar capital em infraestrutura agrícola.</p>
+  </div>
+</div>
+
+<script>
+let xp = 0;
+function addXP(amount) {
+  xp = Math.min(xp + amount, 100);
+  document.getElementById('xp-count').textContent = xp;
+  const bar = document.getElementById('xp-bar');
+  bar.style.width = xp + '%';
+  bar.textContent = xp + '%';
+}
+
+function flipCard(card) {
+  card.classList.toggle('flipped');
+  if (card.classList.contains('flipped') && !card.dataset.scored) {
+    addXP(5);
+    card.dataset.scored = 'true';
+  }
+}
+
+function selectOption(li, qId, isCorrect) {
+  const parent = li.parentElement;
+  if (parent.dataset.answered) return;
+  parent.dataset.answered = 'true';
+  li.classList.add('selected');
+  if (isCorrect) {
+    li.classList.add('correct');
+    const fb = document.getElementById(qId + '-feedback-correct');
+    fb.classList.add('show', 'correct');
+    addXP(20);
+  } else {
+    li.classList.add('wrong');
+    const options = parent.querySelectorAll('li');
+    options.forEach(opt => { if (opt !== li && opt.getAttribute('onclick').includes('true')) opt.classList.add('correct'); });
+    const fb = document.getElementById(qId + '-feedback-wrong');
+    fb.classList.add('show', 'wrong');
+    addXP(5);
+  }
+}
+
+function toggleCheck(li) {
+  li.classList.toggle('done');
+  if (li.classList.contains('done') && !li.dataset.scored) {
+    addXP(8);
+    li.dataset.scored = 'true';
+  }
+}
+
+function toggleGabarito() {
+  const g = document.getElementById('gabarito');
+  g.classList.toggle('visible');
+  const btn = document.querySelector('.gabarito-toggle');
+  btn.textContent = g.classList.contains('visible') ? 'Ocultar Gabarito' : 'Mostrar Gabarito';
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chico - Revisao 10/06</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Lexend', sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  line-height: 1.9;
+  font-size: 17px;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+h1 { color: #00d4aa; font-size: 1.6rem; margin-bottom: 8px; font-weight: 600; }
+h2 { color: #00d4aa; font-size: 1.3rem; margin: 30px 0 12px; font-weight: 500; border-bottom: 2px solid #00d4aa33; padding-bottom: 6px; }
+h3 { color: #ffd700; font-size: 1.1rem; margin: 20px 0 8px; font-weight: 500; }
+.date { color: #888; font-size: 0.9rem; margin-bottom: 20px; }
+.xp-container { background: #16213e; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.xp-bar-bg { background: #0f3460; border-radius: 8px; height: 24px; overflow: hidden; margin-top: 8px; }
+.xp-bar { background: linear-gradient(90deg, #00d4aa, #00ff88); height: 100%; border-radius: 8px; transition: width 0.8s ease; width: 0%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #1a1a2e; }
+.xp-label { font-size: 0.85rem; color: #00d4aa; font-weight: 500; }
+.flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+@media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+.flashcard { perspective: 1000px; height: 180px; cursor: pointer; }
+.flashcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+.flashcard-front, .flashcard-back {
+  position: absolute; width: 100%; height: 100%;
+  backface-visibility: hidden; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; text-align: center; font-size: 0.9rem;
+}
+.flashcard-front { background: #16213e; border: 2px solid #00d4aa44; color: #e0e0e0; }
+.flashcard-back { background: #0f3460; border: 2px solid #00d4aa; color: #00ff88; transform: rotateY(180deg); font-weight: 500; }
+.flashcard-hint { font-size: 0.7rem; color: #666; position: absolute; bottom: 8px; }
+.question-box { background: #16213e; border-radius: 12px; padding: 20px; margin: 16px 0; border-left: 4px solid #ffd700; }
+.question-box p { margin-bottom: 12px; }
+.question-type { font-size: 0.75rem; color: #ffd700; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.options { list-style: none; padding: 0; }
+.options li { padding: 10px 14px; margin: 6px 0; background: #0f3460; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+.options li:hover { border-color: #00d4aa44; }
+.options li.correct { border-color: #00ff88; background: #0a3020; }
+.options li.wrong { border-color: #ff4444; background: #3a1010; }
+.feedback { margin-top: 12px; padding: 12px; border-radius: 8px; display: none; font-size: 0.9rem; }
+.feedback.show { display: block; }
+.feedback.correct { background: #0a3020; border: 1px solid #00ff88; color: #00ff88; }
+.feedback.wrong { background: #3a1010; border: 1px solid #ff4444; color: #ff4444; }
+.checklist { list-style: none; padding: 0; }
+.checklist li { padding: 12px 16px; margin: 8px 0; background: #16213e; border-radius: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; }
+.checklist li:hover { background: #1a2a4e; }
+.checklist li.done { opacity: 0.5; text-decoration: line-through; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #00d4aa; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.checklist li.done .check-circle { background: #00d4aa; }
+.checklist li.done .check-circle::after { content: '\2713'; color: #1a1a2e; font-weight: bold; font-size: 14px; }
+.time-tag { font-size: 0.75rem; color: #888; margin-left: auto; white-space: nowrap; }
+.gabarito { background: #0f3460; border-radius: 12px; padding: 20px; margin: 16px 0; border: 1px solid #00d4aa33; }
+.gabarito h3 { color: #00d4aa; margin-top: 0; }
+.gabarito p { margin-bottom: 10px; font-size: 0.9rem; }
+.gabarito-toggle { background: #00d4aa; color: #1a1a2e; border: none; padding: 12px 24px; border-radius: 8px; font-family: 'Lexend', sans-serif; font-weight: 600; cursor: pointer; font-size: 0.9rem; margin: 20px 0; }
+.gabarito-section { display: none; }
+.gabarito-section.visible { display: block; }
+.mission-badge { display: inline-block; background: linear-gradient(135deg, #ffd700, #ff8c00); color: #1a1a2e; padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; margin: 4px 4px 4px 0; }
+.concept-box { background: #16213e; border-radius: 12px; padding: 16px; margin: 12px 0; border: 1px solid #00d4aa22; }
+.formula { font-size: 1.05rem; color: #00ff88; font-weight: 600; text-align: center; padding: 12px; background: #0f3460; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>Revisao Noturna - 10/06</h1>
+<p class="date">Terca | Biologia</p>
+
+<div class="xp-container">
+  <span class="xp-label">XP do dia: <span id="xp-count">0</span> / 120</span>
+  <div class="xp-bar-bg"><div class="xp-bar" id="xp-bar">0%</div></div>
+</div>
+
+<div>
+  <span class="mission-badge">Missao: Citoesqueleto</span>
+  <span class="mission-badge">Missao: Fermentacao</span>
+  <span class="mission-badge">Missao: Resp. Celular</span>
+</div>
+
+<h2>Conceitos-Chave do Dia</h2>
+<div class="concept-box">
+  <h3>Biologia - Citoesqueleto</h3>
+  <p><strong>Rede de filamentos que da forma e movimento a celula.</strong></p><p>1. <strong>Microfilamentos (actina):</strong> contracao muscular.</p><p>2. <strong>Filamentos intermediarios:</strong> resistencia (queratina).</p><p>3. <strong>Microtubulos (tubulina):</strong> fuso mitotico, cilios, flagelos.</p><p><strong>Analogia:</strong> Estrutura metalica de um predio.</p>
+</div>
+<div class="concept-box">
+  <h3>Biologia - Fermentacao</h3>
+  <p><strong>Processo anaerobio. Saldo: 2 ATP.</strong></p><p>- <strong>Alcoolica:</strong> Glicose → Etanol + CO2 (cerveja, pao).</p><p>- <strong>Latica:</strong> Glicose → Acido latico (musculos, iogurte).</p><p><strong>Analogia:</strong> Gerador de emergencia - funciona sem rede (O2) mas produz pouca energia.</p>
+</div>
+<div class="concept-box">
+  <h3>Biologia - Respiracao Celular (Intro)</h3>
+  <div class="formula">C6H12O6 + 6O2 → 6CO2 + 6H2O + 36-38 ATP</div><p><strong>3 etapas:</strong></p><p>1. Glicolise (citoplasma): 2 ATP</p><p>2. Krebs (matriz mitocondrial): 2 ATP</p><p>3. Cadeia respiratoria (cristas): 32-34 ATP</p><p><strong>Total: 36-38 ATP</strong> (18x mais que fermentacao).</p>
+</div>
+
+
+<h2>Flashcards - Active Recall</h2>
+<p style="font-size:0.8rem; color:#888;">Toque no card para virar.</p>
+<div class="flashcard-grid">
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>3 componentes do citoesqueleto?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Microfilamentos (actina), Filamentos intermediarios, Microtubulos (tubulina).</p>
+      </div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Saldo ATP da fermentacao?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>2 ATP por glicose. 18x menos que respiracao celular.</p>
+      </div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Onde ocorre a cadeia respiratoria?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Cristas mitocondriais. Produz 32-34 ATP.</p>
+      </div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Diferenca fermentacao alcoolica x latica?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Alcoolica: etanol+CO2 (leveduras). Latica: acido latico (musculos).</p>
+      </div>
+    </div>
+  </div>
+  <div class="flashcard" onclick="flipCard(this)">
+    <div class="flashcard-inner">
+      <div class="flashcard-front">
+        <p>Para que servem microtubulos?</p>
+        <span class="flashcard-hint">toque para ver</span>
+      </div>
+      <div class="flashcard-back">
+        <p>Fuso mitotico, cilios e flagelos. Os mais grossos do citoesqueleto.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Questoes</h2>
+<div class="question-box">
+  <span class="question-type">Estilo ENEM</span>
+  <p><strong>Questao 1.</strong> Em exercicio intenso sem O2, musculos realizam:</p><ul class="options" id="q1-options"><li onclick="selectOption(this,'q1',false)">a) Respiracao aerobia</li><li onclick="selectOption(this,'q1',false)">b) Fermentacao alcoolica</li><li onclick="selectOption(this,'q1',true)">c) Fermentacao latica</li><li onclick="selectOption(this,'q1',false)">d) Fotossintese</li><li onclick="selectOption(this,'q1',false)">e) Quimiossintese</li></ul><div class="feedback" id="q1-feedback-correct">Correto! Musculos = fermentacao latica. +20 XP</div><div class="feedback" id="q1-feedback-wrong">Revise tipos de fermentacao. Gabarito no final.</div>
+</div>
+<div class="question-box">
+  <span class="question-type">Estilo Exame Portugues</span>
+  <p><strong>Questao 2.</strong> Compare fermentacao e respiracao: (a) O2; (b) ATP; (c) local na celula.</p><p style="font-size:0.85rem;color:#888;">Resposta no caderno.</p>
+</div>
+<div class="question-box">
+  <span class="question-type">Discursiva</span>
+  <p><strong>Questao 3.</strong> Cervejaria usa leveduras. Qual fermentacao? Produtos finais? Por que controlar O2?</p><p style="font-size:0.85rem;color:#888;">Resposta no caderno.</p>
+</div>
+
+
+<h2>Checklist de Revisao - 18:30 as 20:00</h2>
+<p style="font-size:0.85rem; color:#888; margin-bottom:12px;">Blocos de 20 min. STOP as 20:00. Marque cada bloco ao concluir.</p>
+<ul class="checklist" id="checklist">
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 1:</strong> Esquema citoesqueleto (3 tipos + funcoes)</span>
+    <span class="time-tag">18:30-18:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 2:</strong> Tabela fermentacao x respiracao</span>
+    <span class="time-tag">18:50-19:10</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 3:</strong> 3 etapas da respiracao celular</span>
+    <span class="time-tag">19:10-19:30</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Bloco 4:</strong> Questoes + gabarito</span>
+    <span class="time-tag">19:30-19:50</span>
+  </li>
+  <li onclick="toggleCheck(this)">
+    <div class="check-circle"></div>
+    <span><strong>Encerramento:</strong> Flashcards + STOP 20:00</span>
+    <span class="time-tag">19:50-20:00</span>
+  </li>
+</ul>
+
+<h2>Gabarito Comentado</h2>
+<button class="gabarito-toggle" onclick="toggleGabarito()">Mostrar Gabarito</button>
+<div class="gabarito-section" id="gabarito">
+  <div class="gabarito">
+    <h3>Q1 - ENEM</h3>
+    <p><strong>C) Fermentacao latica.</strong> Sem O2, musculos produzem acido latico (dor/queimacao).</p>
+  </div>
+  <div class="gabarito">
+    <h3>Q2 - Exame PT</h3>
+    <p>(a) Fermentacao: sem O2. Respiracao: com O2. (b) 2 ATP vs 36-38 ATP. (c) Citoplasma vs Citoplasma+Mitocondria.</p>
+  </div>
+  <div class="gabarito">
+    <h3>Q3 - Discursiva</h3>
+    <p>Fermentacao alcoolica. Produtos: etanol + CO2. Sem O2 = leveduras fermentam. Com O2 = respiram (sem alcool).</p>
+  </div>
+</div>
+
+<script>
+let xp = 0;
+const maxXP = 120;
+function addXP(amount) {
+  xp = Math.min(xp + amount, maxXP);
+  document.getElementById('xp-count').textContent = xp;
+  const bar = document.getElementById('xp-bar');
+  const pct = Math.round((xp/maxXP)*100);
+  bar.style.width = pct + '%';
+  bar.textContent = pct + '%';
+}
+function flipCard(card) {
+  card.classList.toggle('flipped');
+  if (card.classList.contains('flipped') && !card.dataset.scored) {
+    addXP(5);
+    card.dataset.scored = 'true';
+  }
+}
+function selectOption(li, qId, isCorrect) {
+  const parent = li.parentElement;
+  if (parent.dataset.answered) return;
+  parent.dataset.answered = 'true';
+  if (isCorrect) {
+    li.classList.add('correct');
+    const fb = document.getElementById(qId + '-feedback-correct');
+    fb.classList.add('show', 'correct');
+    addXP(20);
+  } else {
+    li.classList.add('wrong');
+    const options = parent.querySelectorAll('li');
+    options.forEach(opt => { if (opt !== li && opt.getAttribute('onclick').includes('true')) opt.classList.add('correct'); });
+    const fb = document.getElementById(qId + '-feedback-wrong');
+    fb.classList.add('show', 'wrong');
+    addXP(5);
+  }
+}
+function toggleCheck(li) {
+  li.classList.toggle('done');
+  if (li.classList.contains('done') && !li.dataset.scored) {
+    addXP(10);
+    li.dataset.scored = 'true';
+  }
+}
+function toggleGabarito() {
+  const g = document.getElementById('gabarito');
+  g.classList.toggle('visible');
+  const btn = document.querySelector('.gabarito-toggle');
+  btn.textContent = g.classList.contains('visible') ? 'Ocultar Gabarito' : 'Mostrar Gabarito';
+}
+</script>
+
+</body>
+</html>
